@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}View Expenses - AI Expense Tracker{% endblock %}
+{% block page_title %}All Expenses{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="GET" action="{{ url_for('main.view_expenses') }}">
+        <div class="filter-grid">
+            <div class="form-group mb-0">
+    <label for="category_id">Category</label>
+    <select name="category_id" id="category_id" class="form-select">
+        <option value="">All Categories</option>
+        {% for id, name in form.category_id.choices %}
+            {% if id != '' %}
+                <option value="{{ id }}" {% if form.category_id.data|string == id|string %}selected{% endif %}>{{ name }}</option>
+            {% endif %}
+        {% endfor %}
+    </select>
+</div>
+            
+            <div class="form-group mb-0">
+                {{ form.date_from.label }}
+                {{ form.date_from(class="form-control") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                {{ form.date_to.label }}
+                {{ form.date_to(class="form-control") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                {{ form.min_amount.label }}
+                {{ form.min_amount(class="form-control", placeholder="0.00") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                {{ form.max_amount.label }}
+                {{ form.max_amount(class="form-control", placeholder="Max") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                {{ form.search.label }}
+                {{ form.search(class="form-control", placeholder="Search...") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                {{ form.submit(class="btn btn-primary w-100") }}
+            </div>
+            
+            <div class="form-group mb-0">
+                <a href="{{ url_for('main.view_expenses') }}" class="btn btn-secondary w-100">Clear Filters</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Results Summary -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div style="font-size: 0.875rem; color: var(--gray-600);">
+        Showing <strong>{{ expenses|length }}</strong> expenses
+        {% if filtered_total > 0 %}
+            (Total: <strong class="text-danger">{{ format_currency(filtered_total) }}</strong>)
+        {% endif %}
+    </div>
+    <a href="{{ url_for('main.add_expense') }}" class="btn btn-primary btn-sm">
+        <span>➕</span> Add Expense
+    </a>
+</div>
+
+<!-- Expenses Table -->
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        {% if expenses %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Payment</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%b %d, %Y') }}</td>
+                                <td>
+                                    <div style="font-weight: 600;">{{ expense.title }}</div>
+                                    {% if expense.description %}
+                                        <div style="font-size: 0.75rem; color: var(--gray-500); margin-top: 0.25rem;">
+                                            {{ expense.description[:60] }}{% if expense.description|length > 60 %}...{% endif %}
+                                        </div>
+                                    {% endif %}
+                                    {% if expense.tags %}
+                                        <div style="margin-top: 0.375rem;">
+                                            {% for tag in expense.tags_list %}
+                                                <span class="tag">{{ tag }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    {% if expense.is_recurring %}
+                                        <span class="tag warning" style="margin-top: 0.375rem;">🔄 Recurring</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if expense.category %}
+                                        <span class="category-badge" style="color: {{ expense.category.color }}; background: {{ expense.category.color }}20;">
+                                            {{ expense.category.name }}
+                                        </span>
+                                        {% if expense.ai_suggested_category and expense.ai_suggested_category != expense.category.name %}
+                                            <div style="font-size: 0.7rem; color: var(--gray-500); margin-top: 0.25rem;">
+                                                🤖 Suggested: {{ expense.ai_suggested_category }}
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="category-badge" style="color: #6c757d; background: #6c757d20;">Uncategorized</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span style="font-size: 0.875rem; color: var(--gray-600);">
+                                        {% if expense.payment_method == 'Cash' %}💵
+                                        {% elif expense.payment_method == 'Card' %}💳
+                                        {% elif expense.payment_method == 'Digital Wallet' %}📱
+                                        {% else %}🏦
+                                        {% endif %}
+                                        {{ expense.payment_method }}
+                                    </span>
+                                </td>
+                                <td class="text-end amount negative">{{ format_currency(expense.amount) }}</td>
+                                <td class="text-center">
+                                    <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                                        <a href="{{ url_for('main.edit_expense', id=expense.id) }}" 
+                                           class="btn btn-sm btn-secondary" title="Edit">
+                                            ✏️
+                                        </a>
+                                        <form method="POST" 
+                                              action="{{ url_for('main.delete_expense', id=expense.id) }}" 
+                                              style="display: inline;"
+                                              onsubmit="return confirmDelete('{{ expense.title }}')">
+                                            <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                                                🗑️
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+                <div class="pagination">
+                    {% if pagination.has_prev %}
+                        <a href="{{ url_for('main.view_expenses', page=pagination.prev_num, **request.args) }}" 
+                           class="page-link">←</a>
+                    {% else %}
+                        <span class="page-link disabled">←</span>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                                <span class="page-link active">{{ page_num }}</span>
+                            {% else %}
+                                <a href="{{ url_for('main.view_expenses', page=page_num, **request.args) }}" 
+                                   class="page-link">{{ page_num }}</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="page-link disabled">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <a href="{{ url_for('main.view_expenses', page=pagination.next_num, **request.args) }}" 
+                           class="page-link">→</a>
+                    {% else %}
+                        <span class="page-link disabled">→</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <h3>No Expenses Found</h3>
+                <p>
+                    {% if request.args %}
+                        No expenses match your filters. Try adjusting them or add a new expense.
+                    {% else %}
+                        Start tracking your expenses by adding your first one.
+                    {% endif %}
+                </p>
+                <a href="{{ url_for('main.add_expense') }}" class="btn btn-primary">Add Expense</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

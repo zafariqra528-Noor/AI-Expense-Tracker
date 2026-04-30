@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Expense Tracker{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <div class="brand-icon">💰</div>
+                    <div>
+                        <div>AI Expense Tracker</div>
+                        <div class="brand-subtitle">Smart Financial Management</div>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                            <a href="{{ url_for('main.index') }}" 
+                               class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">
+                                <span class="nav-icon">📊</span>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('main.add_expense') }}" 
+                               class="nav-link {% if request.endpoint == 'main.add_expense' %}active{% endif %}">
+                                <span class="nav-icon">➕</span>
+                                <span>Add Expense</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('main.view_expenses') }}" 
+                               class="nav-link {% if request.endpoint == 'main.view_expenses' %}active{% endif %}">
+                                <span class="nav-icon">📋</span>
+                                <span>View Expenses</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Analytics</div>
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                            <a href="{{ url_for('main.insights') }}" 
+                               class="nav-link {% if request.endpoint == 'main.insights' %}active{% endif %}">
+                                <span class="nav-icon">🤖</span>
+                                <span>AI Insights</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Settings</div>
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                            <a href="{{ url_for('main.category_manager') }}" 
+                               class="nav-link {% if request.endpoint == 'main.category_manager' %}active{% endif %}">
+                                <span class="nav-icon">🏷️</span>
+                                <span>Categories</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <p>AI-Powered Expense Tracker</p>
+                <p>University Project 2026</p>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                <div class="header-actions">
+                    <button id="sidebarToggle" class="btn btn-icon btn-secondary d-lg-none">
+                        ☰
+                    </button>
+                    <div class="user-menu">
+                        <span>👤</span>
+                        <span>Student User</span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <span>
+                                    {% if category == 'success' %}✅
+                                    {% elif category == 'danger' %}❌
+                                    {% elif category == 'warning' %}⚠️
+                                    {% else %}ℹ️
+                                    {% endif %}
+                                </span>
+                                <span>{{ message }}</span>
+                                <button class="alert-close">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Categories - AI Expense Tracker{% endblock %}
+{% block page_title %}Manage Categories{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+    <!-- Add Category Form -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <span>➕</span>
+                    <span>Add New Category</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.add_category') }}" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="form-group">
+                        {{ form.name.label }}
+                        {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                        {% if form.name.errors %}
+                            <div class="invalid-feedback">{{ form.name.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.description.label }}
+                        {{ form.description(class="form-control") }}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.color.label }}
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            {{ form.color(class="form-control form-control-color") }}
+                            <span style="font-size: 0.875rem; color: var(--gray-500);">Choose a color for this category</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 1.5rem;">
+                        {{ form.submit(class="btn btn-primary w-100") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Default Categories Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <div class="card-title">
+                    <span>ℹ️</span>
+                    <span>About Categories</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <p style="font-size: 0.875rem; color: var(--gray-600); line-height: 1.7;">
+                    Categories help you organize your expenses. The AI engine uses these categories 
+                    to automatically classify your spending. You can create custom categories, but 
+                    you cannot delete categories that have expenses assigned to them.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Categories List -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <span>🏷️</span>
+                    <span>All Categories ({{ categories|length }})</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if categories %}
+                    <div class="category-grid">
+                        {% for category in categories %}
+                            <div class="category-card">
+                                <div class="category-color-indicator" style="background: {{ category.color }};"></div>
+                                
+                                {% if not category.expenses %}
+                                    <div class="category-actions">
+                                        <form method="POST" 
+                                              action="{{ url_for('main.delete_category', id=category.id) }}"
+                                              onsubmit="return confirm('Delete category \'{{ category.name }}\'?')"
+                                              style="display: inline;">
+                                            <button type="submit" class="btn btn-icon btn-danger btn-sm" title="Delete">
+                                                🗑️
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                                
+                                <h4>{{ category.name }}</h4>
+                                {% if category.description %}
+                                    <p style="font-size: 0.875rem; color: var(--gray-500); margin-bottom: 0.5rem;">
+                                        {{ category.description }}
+                                    </p>
+                                {% endif %}
+                                
+                                <div class="category-stats">
+                                    <span>📊 {{ category.expenses|length }} expenses</span>
+                                    <span>💰 {{ format_currency(category.expenses|sum(attribute='amount')) }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🏷️</div>
+                        <h3>No Categories</h3>
+                        <p>Create your first category to start organizing expenses.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

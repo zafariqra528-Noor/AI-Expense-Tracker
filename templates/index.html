@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Expense Tracker{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="stat-icon primary">💵</div>
+        <div class="stat-label">This Month</div>
+        <div class="stat-value">{{ format_currency(current_summary.total) }}</div>
+        {% if prev_summary.total > 0 %}
+            {% set change = current_summary.total - prev_summary.total %}
+            {% set change_pct = (change / prev_summary.total * 100) if prev_summary.total > 0 else 0 %}
+            <div class="stat-change {% if change > 0 %}negative{% else %}positive{% endif %}">
+                {% if change > 0 %}📈{% else %}📉{% endif %}
+                {{ "%.1f"|format(change_pct|abs) }}% vs last month
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="stat-card info">
+        <div class="stat-icon info">📅</div>
+        <div class="stat-label">Daily Average</div>
+        <div class="stat-value">{{ format_currency(current_summary.daily_average) }}</div>
+        <div class="stat-change">
+            {{ current_summary.count }} transactions
+        </div>
+    </div>
+    
+    <div class="stat-card success">
+        <div class="stat-icon success">💰</div>
+        <div class="stat-label">All Time Total</div>
+        <div class="stat-value">{{ format_currency(total_all_time) }}</div>
+        <div class="stat-change">
+            {{ total_count }} total expenses
+        </div>
+    </div>
+    
+    <div class="stat-card warning">
+        <div class="stat-icon warning">🤖</div>
+        <div class="stat-label">AI Prediction</div>
+        <div class="stat-value">{{ format_currency(prediction.predicted_total) }}</div>
+        <div class="stat-change">
+            {% if prediction.confidence > 0.7 %}High{% elif prediction.confidence > 0.4 %}Medium{% else %}Low{% endif %} confidence
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Category Distribution -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>📊</span>
+                <span>Spending by Category</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if category_data %}
+                <div class="chart-container">
+                    <canvas id="categoryChart" data-chart='{{ category_data | tojson }}'></canvas>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <h3>No Data</h3>
+                    <p>Add expenses to see category distribution</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Monthly Trend -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>📈</span>
+                <span>Monthly Trend</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="trendChart" data-chart='{{ monthly_trend | tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Spending Trend -->
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="card-title">
+            <span>📉</span>
+            <span>Daily Spending (Last 14 Days)</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="chart-container">
+            <canvas id="dailyChart" data-chart='{{ daily_trend | tojson }}'></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- AI Insights Preview -->
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="card-title">
+            <span>🤖</span>
+            <span>AI Insights</span>
+        </div>
+        <a href="{{ url_for('main.insights') }}" class="btn btn-sm btn-primary">View All</a>
+    </div>
+    <div class="card-body">
+        {% if ai_insights %}
+            <div class="insights-grid">
+                {% for insight in ai_insights %}
+                    <div class="insight-card {{ insight.severity }}">
+                        <div class="insight-icon" style="background: rgba(79, 70, 229, 0.1);">
+                            {% if insight.icon == 'chart-pie' %}📊
+                            {% elif insight.icon == 'calendar-day' %}📅
+                            {% elif insight.icon == 'arrow-trend-up' %}📈
+                            {% elif insight.icon == 'arrow-trend-down' %}📉
+                            {% elif insight.icon == 'exclamation-triangle' %}⚠️
+                            {% elif insight.icon == 'layer-group' %}🔄
+                            {% elif insight.icon == 'repeat' %}🔁
+                            {% else %}💡
+                            {% endif %}
+                        </div>
+                        <div class="insight-title">{{ insight.title }}</div>
+                        <div class="insight-description">{{ insight.description }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🤖</div>
+                <h3>No Insights Yet</h3>
+                <p>Add more expenses to generate AI insights</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Expenses -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <span>📝</span>
+            <span>Recent Expenses</span>
+        </div>
+        <a href="{{ url_for('main.view_expenses') }}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if recent_expenses %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in recent_expenses %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%b %d, %Y') }}</td>
+                                <td>
+                                    <strong>{{ expense.title }}</strong>
+                                    {% if expense.description %}
+                                        <br><small class="text-muted">{{ expense.description[:50] }}{% if expense.description|length > 50 %}...{% endif %}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if expense.category %}
+                                        <span class="category-badge" style="color: {{ expense.category.color }}; background: {{ expense.category.color }}20;">
+                                            {{ expense.category.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="category-badge" style="color: #6c757d; background: #6c757d20;">Uncategorized</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end amount negative">{{ format_currency(expense.amount) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📝</div>
+                <h3>No Expenses Yet</h3>
+                <p>Start tracking your expenses by adding your first one</p>
+                <a href="{{ url_for('main.add_expense') }}" class="btn btn-primary">Add Expense</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

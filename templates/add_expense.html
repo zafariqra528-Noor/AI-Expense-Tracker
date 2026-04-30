@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense - AI Expense Tracker{% endblock %}
+{% block page_title %}Add New Expense{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>➕</span>
+                <span>Expense Details</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- AI Suggestion Box -->
+            <div id="aiSuggestionBox" class="ai-suggestion-box">
+                <div id="aiSuggestionContent"></div>
+            </div>
+            
+            <form method="POST" action="{{ url_for('main.add_expense') }}" novalidate>
+                {{ form.hidden_tag() }}
+                
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        {{ form.title.label }}
+                        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), id="title") }}
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.amount.label }}
+                        {{ form.amount(class="form-control" + (" is-invalid" if form.amount.errors else ""), id="amount") }}
+                        {% if form.amount.errors %}
+                            <div class="invalid-feedback">{{ form.amount.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    {{ form.description.label }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), id="description") }}
+                    {% if form.description.errors %}
+                        <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.category_id.label }}
+                        {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else ""), id="category_id") }}
+                        {% if form.category_id.errors %}
+                            <div class="invalid-feedback">{{ form.category_id.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.date.label }}
+                        {{ form.date(class="form-control" + (" is-invalid" if form.date.errors else ""), id="date") }}
+                        {% if form.date.errors %}
+                            <div class="invalid-feedback">{{ form.date.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.payment_method.label }}
+                        {{ form.payment_method(class="form-select" + (" is-invalid" if form.payment_method.errors else "")) }}
+                        {% if form.payment_method.errors %}
+                            <div class="invalid-feedback">{{ form.payment_method.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.tags.label }}
+                        {{ form.tags(class="form-control" + (" is-invalid" if form.tags.errors else "")) }}
+                        {% if form.tags.errors %}
+                            <div class="invalid-feedback">{{ form.tags.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-check">
+                        {{ form.is_recurring(class="form-check-input") }}
+                        {{ form.is_recurring.label(class="form-check-label") }}
+                    </div>
+                </div>
+                
+                <div class="form-group" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    {{ form.submit(class="btn btn-primary btn-lg") }}
+                    <a href="{{ url_for('main.index') }}" class="btn btn-secondary btn-lg">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Tips Card -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <div class="card-title">
+                <span>💡</span>
+                <span>Tips</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <ul style="color: var(--gray-600); font-size: 0.875rem; line-height: 1.8; padding-left: 1.25rem;">
+                <li>Be descriptive in the title for better AI categorization (e.g., "Lunch at Chipotle" instead of just "Food")</li>
+                <li>Add details in the description to help the AI suggest the right category</li>
+                <li>Use tags to organize expenses your way (e.g., "business", "urgent", "shared")</li>
+                <li>Mark recurring expenses to track subscriptions and regular bills</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Expense - AI Expense Tracker{% endblock %}
+{% block page_title %}Edit Expense{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>✏️</span>
+                <span>Edit: {{ expense.title }}</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('main.edit_expense', id=expense.id) }}" novalidate>
+                {{ form.hidden_tag() }}
+                
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        {{ form.title.label }}
+                        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.amount.label }}
+                        {{ form.amount(class="form-control" + (" is-invalid" if form.amount.errors else "")) }}
+                        {% if form.amount.errors %}
+                            <div class="invalid-feedback">{{ form.amount.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    {{ form.description.label }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+                    {% if form.description.errors %}
+                        <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.category_id.label }}
+                        {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else "")) }}
+                        {% if form.category_id.errors %}
+                            <div class="invalid-feedback">{{ form.category_id.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.date.label }}
+                        {{ form.date(class="form-control" + (" is-invalid" if form.date.errors else "")) }}
+                        {% if form.date.errors %}
+                            <div class="invalid-feedback">{{ form.date.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.payment_method.label }}
+                        {{ form.payment_method(class="form-select" + (" is-invalid" if form.payment_method.errors else "")) }}
+                        {% if form.payment_method.errors %}
+                            <div class="invalid-feedback">{{ form.payment_method.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        {{ form.tags.label }}
+                        {{ form.tags(class="form-control" + (" is-invalid" if form.tags.errors else "")) }}
+                        {% if form.tags.errors %}
+                            <div class="invalid-feedback">{{ form.tags.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-check">
+                        {{ form.is_recurring(class="form-check-input") }}
+                        {{ form.is_recurring.label(class="form-check-label") }}
+                    </div>
+                </div>
+                
+                <div class="form-group" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    {{ form.submit(class="btn btn-primary btn-lg", value="Update Expense") }}
+                    <a href="{{ url_for('main.view_expenses') }}" class="btn btn-secondary btn-lg">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Metadata Card -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <div class="card-title">
+                <span>ℹ️</span>
+                <span>Expense Metadata</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem; color: var(--gray-600);">
+                <div>
+                    <strong>Created:</strong> {{ expense.created_at.strftime('%Y-%m-%d %H:%M') if expense.created_at else 'N/A' }}
+                </div>
+                <div>
+                    <strong>Last Updated:</strong> {{ expense.updated_at.strftime('%Y-%m-%d %H:%M') if expense.updated_at else 'N/A' }}
+                </div>
+                {% if expense.ai_suggested_category %}
+                    <div>
+                        <strong>AI Suggested Category:</strong> {{ expense.ai_suggested_category }}
+                        {% if expense.ai_confidence_score %}
+                            ({{ "%.0f"|format(expense.ai_confidence_score * 100) }}% confidence)
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% if expense.user_modified_category %}
+                    <div>
+                        <strong>Category Modified:</strong> Yes (user override)
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

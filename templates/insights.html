@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}AI Insights - AI Expense Tracker{% endblock %}
+{% block page_title %}AI-Powered Insights{% endblock %}
+
+{% block content %}
+
+<!-- Prediction Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="card-title">
+            <span>🔮</span>
+            <span>Spending Prediction</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="prediction-grid">
+            <div>
+                <div class="prediction-amount">
+                    {{ format_currency(prediction.predicted_total) }}
+                </div>
+                <div class="prediction-message">
+                    {{ prediction.message }}
+                </div>
+                <div class="prediction-stats">
+                    <div class="prediction-stat-box">
+                        <div class="stat-box-label">Confidence</div>
+                        <div class="stat-box-value">
+                            {{ "%.0f"|format(prediction.confidence * 100) }}%
+                        </div>
+                    </div>
+                    <div class="prediction-stat-box">
+                        <div class="stat-box-label">Historical Avg</div>
+                        <div class="stat-box-value">
+                            {{ format_currency(prediction.historical_average or 0) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <h4 class="forecast-title">3-Month Forecast</h4>
+                {% if forecast %}
+                    <div class="forecast-list">
+                        {% for item in forecast %}
+                            <div class="forecast-item">
+                                <div>
+                                    <div class="forecast-month">{{ item.month_name }} {{ item.year }}</div>
+                                    <div class="forecast-trend-label">
+                                        Trend: {{ item.trend }}
+                                    </div>
+                                </div>
+                                <div class="forecast-amount">
+                                    {{ format_currency(item.predicted_amount) }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Not enough data for forecasting.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Insights -->
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="card-title">
+            <span>🤖</span>
+            <span>This Month's Insights</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if insights %}
+            <div class="insights-grid">
+                {% for insight in insights %}
+                    {# Build icon background with set — keeps Jinja2 out of style attr #}
+                    {% if insight.severity == 'success' %}
+                        {% set icon_bg = 'rgba(16, 185, 129, 0.1)' %}
+                    {% elif insight.severity == 'warning' %}
+                        {% set icon_bg = 'rgba(245, 158, 11, 0.1)' %}
+                    {% elif insight.severity == 'danger' %}
+                        {% set icon_bg = 'rgba(239, 68, 68, 0.1)' %}
+                    {% else %}
+                        {% set icon_bg = 'rgba(59, 130, 246, 0.1)' %}
+                    {% endif %}
+
+                    <div class="insight-card {{ insight.severity }}">
+                        <div class="insight-icon" style="background: {{ icon_bg }};">
+                            {% if insight.icon == 'chart-pie' %}📊
+                            {% elif insight.icon == 'calendar-day' %}📅
+                            {% elif insight.icon == 'arrow-trend-up' %}📈
+                            {% elif insight.icon == 'arrow-trend-down' %}📉
+                            {% elif insight.icon == 'exclamation-triangle' %}⚠️
+                            {% elif insight.icon == 'layer-group' %}🔄
+                            {% elif insight.icon == 'repeat' %}🔁
+                            {% elif insight.icon == 'chart-line' %}📈
+                            {% else %}💡
+                            {% endif %}
+                        </div>
+                        <div class="insight-title">{{ insight.title }}</div>
+                        <div class="insight-description">{{ insight.description }}</div>
+                        {% if insight.value %}
+                            <div class="insight-value">
+                                {% if insight.type == 'daily_average' %}
+                                    {{ format_currency(insight.value) }}
+                                {% elif insight.type == 'monthly_comparison' %}
+                                    {% if insight.value >= 0 %}+{% endif %}{{ format_currency(insight.value) }}
+                                {% elif insight.type == 'category_leader' %}
+                                    {{ "%.1f"|format(insight.percentage) }}%
+                                {% elif insight.type == 'weekly_trend' %}
+                                    {{ "%.1f"|format(insight.value) }}%
+                                {% elif insight.type == 'unusual_expense' %}
+                                    {{ format_currency(insight.value) }}
+                                {% else %}
+                                    {{ insight.value }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🤖</div>
+                <h3>No Insights Available</h3>
+                <p>Add more expenses to generate AI-powered insights and analysis.</p>
+                <a href="{{ url_for('main.add_expense') }}" class="btn btn-primary">Add Expense</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Category Analysis -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">
+            <span>📊</span>
+            <span>Category Analysis</span>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if category_analysis %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-end">Total Spent</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Average</th>
+                            <th class="text-center">vs Last Month</th>
+                            <th>Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in category_analysis %}
+                            {# Build badge style string using set — no Jinja2 inside style attr #}
+                            {% set badge_style = 'color: ' ~ cat.color ~ '; background: ' ~ cat.color ~ '33;' %}
+
+                            <tr>
+                                <td>
+                                    <span class="category-badge" style="{{ badge_style }}">
+                                        {{ cat.name }}
+                                    </span>
+                                </td>
+                                <td class="text-end amount negative">{{ format_currency(cat.total) }}</td>
+                                <td class="text-center">{{ cat.count }}</td>
+                                <td class="text-end">{{ format_currency(cat.average) }}</td>
+                                <td class="text-center">
+                                    {% if cat.change > 0 %}
+                                        <span class="stat-change negative">+{{ format_currency(cat.change) }}</span>
+                                    {% elif cat.change < 0 %}
+                                        <span class="stat-change positive">-{{ format_currency(cat.change|abs) }}</span>
+                                    {% else %}
+                                        <span class="text-muted" style="font-size: 0.875rem;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if cat.trend == 'up' %}
+                                        <span class="text-danger">📈 Rising</span>
+                                    {% elif cat.trend == 'down' %}
+                                        <span class="text-success">📉 Falling</span>
+                                    {% else %}
+                                        <span class="text-muted">➡️ Stable</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📊</div>
+                <h3>No Category Data</h3>
+                <p>Add expenses to see category-level analysis.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Prediction layout */
+.prediction-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+}
+.prediction-amount {
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+.prediction-message {
+    font-size: 1rem;
+    color: var(--gray-600);
+    margin-bottom: 1rem;
+}
+.prediction-stats {
+    display: flex;
+    gap: 1rem;
+}
+.prediction-stat-box {
+    text-align: center;
+    padding: 1rem;
+    background: var(--gray-50);
+    border-radius: var(--radius);
+}
+.stat-box-label {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+    text-transform: uppercase;
+}
+.stat-box-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--gray-800);
+}
+/* Forecast */
+.forecast-title {
+    margin-bottom: 1rem;
+    color: var(--gray-700);
+}
+.forecast-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.forecast-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background: var(--gray-50);
+    border-radius: var(--radius);
+}
+.forecast-month {
+    font-weight: 600;
+    color: var(--gray-800);
+}
+.forecast-trend-label {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+}
+.forecast-amount {
+    font-weight: 700;
+    color: var(--primary);
+}
+</style>
+
+{% endblock %}
